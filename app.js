@@ -1,5 +1,6 @@
 import { icon } from './icons.js';
 import { api } from './api.js';
+import { mountPhotoReview } from './photo-review.js';
 import {
   assistantPage, caseLibrary, comparisonBar, empty, escapeHtml, library, myCases,
   navigation, overview, pageName, researchAnswer, reviewPage, routeLink, sidebarFooter, toolbar
@@ -95,6 +96,8 @@ async function renderRoute() {
     if (version === state.routeVersion) {
       nav.innerHTML = navigation(page, data.session);
       main.innerHTML = content;
+      const workspace = main.querySelector('#photo-workspace');
+      if (workspace) mountPhotoReview(workspace, data.session, showDialog);
     }
   } catch (error) {
     if (version === state.routeVersion) main.innerHTML = empty('工作台暂时无法读取', error.message,

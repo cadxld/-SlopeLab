@@ -39,15 +39,20 @@ function evidenceForQuestion(question, publications, cases) {
   };
 }
 
-async function askLive(endpoint, question) {
+async function postLive(endpoint, payload, timeout) {
   const response = await fetch(endpoint, {
-    method: 'POST', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(40000),
+    method: 'POST', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(timeout),
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question })
+    body: JSON.stringify(payload)
   });
   let answer;
   try { answer = await response.json(); } catch { throw new Error('实时问答服务暂未返回可读取的内容。'); }
   if (!response.ok) throw new Error(answer.error || '实时问答暂不可用。');
+  return answer;
+}
+
+async function askLive(endpoint, question) {
+  const answer = await postLive(endpoint, { question }, 40000);
   if (!['answered', 'evidence-gap'].includes(answer.status) ||
       ![answer.points, answer.references, answer.cases, answer.gaps].every(Array.isArray)) {
     throw new Error('实时问答服务暂未返回完整的引用。');
@@ -58,6 +63,10 @@ async function askLive(endpoint, question) {
 export async function api(path, method = 'GET', body) {
   const { pathname, searchParams } = new URL(path, 'https://slopelab.invalid');
   const { publications, cases, answerEndpoint } = await loadCatalog();
+  if (method === 'POST' && pathname === '/api/assistant/photos') {
+    if (!answerEndpoint) throw new Error('图片解读服务尚未配置。');
+    return postLive(new URL('/api/assistant/photos', answerEndpoint), body, 85000);
+  }
   if (method === 'POST' && pathname === '/api/assistant/answer') {
     const question = String(body?.question ?? '').trim();
     if (!searchKey(question)) throw new Error('请在研究问题中加入文字或数字。');

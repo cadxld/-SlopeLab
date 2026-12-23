@@ -328,28 +328,16 @@ export function assistantPage(params, session, result) {
   const canSearch = connected || session.publicSite;
   const currentKey = Object.hasOwn(exampleAnswers, params.get('example')) ? params.get('example') : 'cracks';
   const current = exampleAnswers[currentKey];
-  const description = connected ? '从文献与案例检索证据，生成可回查出处的研究回答。' : session.publicSite
-    ? '查找支持研究问题的文献、原文位置与对照案例。' : '查看带原文出处的问答示例与现场照片解读流程。';
+  const description = imageMode ? '从现场照片辨认变形迹象，结合知识库和联网文献分析可能的演化与成因。'
+    : connected ? '从文献与案例检索证据，生成可回查出处的研究回答。' : session.publicSite
+      ? '查找支持研究问题的文献、原文位置与对照案例。' : '查看带原文出处的问答示例。';
   return `${pageHeading('研究助手', description)}
     <div class="assistant-tabs actions" aria-label="研究助手模式">
       ${linkButton('#assistant', session.publicSite && !connected ? '证据检索' : '文献问答', 'book', imageMode ? 'secondary' : 'secondary active')}
-      ${linkButton('#assistant?mode=image', '图片解读示例', 'image', imageMode ? 'secondary active' : 'secondary')}
+      ${linkButton('#assistant?mode=image', '图片解读', 'image', imageMode ? 'secondary active' : 'secondary')}
     </div>
     ${!canSearch && !imageMode ? notice('配置模型凭据后可使用文献问答。当前展示预设示例。') : ''}
-    ${imageMode ? `<div class="assistant-grid">
-      <section class="surface example-options"><h2>现场资料</h2>
-        ${session.publicSite ? '' : actionButton('new-case', '上传并保存个人照片', 'upload', 'secondary')}
-        ${linkButton('#cases?trigger=降雨入渗', '检索降雨案例', 'mountain')}</section>
-      <article class="surface assistant-answer">
-        ${chip('预设读图示例', 'amber')}
-        <h2>雨后坡肩裂缝 · 教学情景</h2>
-        ${caseCover({ cover: 'field', coverLabel: '教学情景示意' })}
-        <div class="detail-block"><h3>情景观察</h3><p>设定在雨后巡查中，坡肩发现线状裂缝，坡面可见土层与岩体出露。</p></div>
-        <div class="detail-block"><h3>可能影响因素</h3><p>留意降雨时序、坡脚近期活动和土岩界面位置。将各候选解释与实际资料逐条对照。</p></div>
-        <div class="detail-block"><h3>待补资料</h3><p>裂缝位置与时间、降雨记录，以及能看到接触带的侧视照片或剖面。</p></div>
-        <div class="detail-block"><h3>文献出处</h3>${sourceLinks(current.references)}</div>
-        <div class="detail-actions">${actionButton('case', '查看完整案例', 'right', 'secondary', 'rainfall-example')}</div>
-      </article></div>` : canSearch ? liveQuestionPanel(session, result) : `<div class="assistant-grid">
+    ${imageMode ? '<div id="photo-workspace"></div>' : canSearch ? liveQuestionPanel(session, result) : `<div class="assistant-grid">
         <section class="surface example-options"><h2>选择示例问题</h2>
           ${Object.entries(exampleAnswers).map(([key, item]) => linkButton(routeLink('assistant', { example: key }),
             item.question, 'text', key === currentKey ? 'active' : 'ghost')).join('')}
