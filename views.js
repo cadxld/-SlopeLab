@@ -324,18 +324,27 @@ function liveQuestionPanel(session, result) {
 
 export function assistantPage(params, session, result) {
   const imageMode = params.get('mode') === 'image';
+  const mechanism = params.get('mode') === 'mechanism';
+  const compare = params.get('mode') === 'compare';
   const connected = session.model === 'deepseek';
   const canSearch = connected || session.publicSite;
   const currentKey = Object.hasOwn(exampleAnswers, params.get('example')) ? params.get('example') : 'cracks';
   const current = exampleAnswers[currentKey];
-  const description = imageMode ? '从现场照片辨认变形迹象，结合知识库和联网文献分析可能的演化与成因。'
+  const description = compare ? '选择同一坡段的两期原图，核对视场与时序，标记可见变化。'
+    : mechanism ? '对照同一坡段的现场记录，检查事件先后、竞争解释与证据缺口。'
+    : imageMode ? '在原图上标注可见迹象，结合现场资料与文献分析可能的变形和成因。'
     : connected ? '从文献与案例检索证据，生成可回查出处的研究回答。' : session.publicSite
       ? '查找支持研究问题的文献、原文位置与对照案例。' : '查看带原文出处的问答示例。';
-  return `${pageHeading('研究助手', description)}
+  const heading=`${pageHeading('研究助手', description)}
     <div class="assistant-tabs actions" aria-label="研究助手模式">
-      ${linkButton('#assistant', session.publicSite && !connected ? '证据检索' : '文献问答', 'book', imageMode ? 'secondary' : 'secondary active')}
+      ${linkButton('#assistant', session.publicSite && !connected ? '证据检索' : '文献问答', 'book', imageMode || mechanism || compare ? 'secondary' : 'secondary active')}
       ${linkButton('#assistant?mode=image', '图片解读', 'image', imageMode ? 'secondary active' : 'secondary')}
-    </div>
+      ${linkButton('#assistant?mode=compare', '多期对比', 'compare', compare ? 'secondary active' : 'secondary')}
+      ${linkButton('#assistant?mode=mechanism', '机理推演', 'flow', mechanism ? 'secondary active' : 'secondary')}
+    </div>`;
+  if (compare) return heading+'<div id="epoch-workspace"></div>';
+  if (mechanism) return heading+'<div id="mechanism-workspace"></div>';
+  return `${heading}
     ${!canSearch && !imageMode ? notice('配置模型凭据后可使用文献问答。当前展示预设示例。') : ''}
     ${imageMode ? '<div id="photo-workspace"></div>' : canSearch ? liveQuestionPanel(session, result) : `<div class="assistant-grid">
         <section class="surface example-options"><h2>选择示例问题</h2>

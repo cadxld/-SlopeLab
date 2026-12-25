@@ -1,4 +1,5 @@
 const drawings = {
+  flow: '<rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v7.5A1.5 1.5 0 0 0 8 18h5m-3-3 3 3-3 3M13 6h4.5V12"/>',
   home: '<rect x="3" y="3" width="7" height="7" rx="1.25"/><rect x="14" y="3" width="7" height="7" rx="1.25"/><rect x="3" y="14" width="7" height="7" rx="1.25"/><rect x="14" y="14" width="7" height="7" rx="1.25"/>',
   book: '<path d="M12 6.5C9 4.2 6 4 3 5v14c3-1 6-.8 9 1.5 3-2.3 6-2.5 9-1.5V5c-3-1-6-.8-9 1.5Zm0 0v14"/>',
   mountain: '<path d="M2.5 19h19l-6.8-11-3.6 5.2L8 8 2.5 19Z"/><path d="m12.1 11.8 2 .9 1.8-1.8"/>',

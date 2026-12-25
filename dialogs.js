@@ -65,7 +65,7 @@ export function paperDetail(record) {
     ${block('相关内容', record.summary)}
     ${block('研究对象', record.slope)}
     ${block('证据说明', record.evidence)}
-    ${block('原文位置', record.locator)}
+    ${record.locator ? `<div class="detail-block" data-paper-position tabindex="-1"><h3>原文位置</h3><p>${h(record.locator)}</p></div>` : ''}
     ${block('适用条件', record.applicability)}
     <div class="detail-actions">${externalLink(record.url, '查看原文', 'button primary')}${record.fulltextUrl && record.fulltextUrl !== record.url ? externalLink(record.fulltextUrl, '全文 PDF') : ''}</div>`;
 }
@@ -97,6 +97,7 @@ export function caseDetail(entry, publications, asPublic, session) {
     ${entry.sourceNote ? block('提交来源', entry.sourceNote) : ''}
     ${entry.evidenceIds?.length ? `<div class="detail-block"><h3>关联文献</h3>${evidenceLinks(entry, publications)}</div>` : ''}
     <div class="detail-actions">
+      ${actionButton('case-mechanism','机理推演','flow','secondary',entry.id)}
       ${entry.owned ? actionButton('edit-case', '编辑记录', 'edit', 'primary', entry.id) : ''}
       ${entry.owned ? linkButton(routeLink('cases', { trigger: entry.trigger === '待核查' ? '' : entry.trigger }), '找相似案例', 'compare') : ''}
       ${session?.publicSite ? '' : `<a class="button secondary" href="${exportUrl}">${icon('download', 17)} 导出记录</a>`}

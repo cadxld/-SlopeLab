@@ -1,6 +1,9 @@
 import { icon } from './icons.js';
 import { api } from './api.js';
-import { mountPhotoReview } from './photo-review.js';
+import { mountPhotoReview, openReviewSource } from './photo-review.js';
+import { mountMechanism } from './mechanism-panel.js';
+import { mountEpochs } from './epoch-panel.js';
+import { openCaseBook, openSample } from './mechanism-sources.js';
 import {
   assistantPage, caseLibrary, comparisonBar, empty, escapeHtml, library, myCases,
   navigation, overview, pageName, researchAnswer, reviewPage, routeLink, sidebarFooter, toolbar
@@ -12,6 +15,7 @@ import {
 
 const main = document.querySelector('#main-content');
 const dialog = document.querySelector('#dialog');
+let openedCase, caseBookKey, unmountAssistant;
 const nav = document.querySelector('#navigation');
 const sidebar = document.querySelector('#sidebar');
 const toast = document.querySelector('#toast');
@@ -57,6 +61,8 @@ async function getPublications() {
 }
 
 async function renderRoute() {
+  unmountAssistant?.();
+  unmountAssistant=undefined;
   const version = ++state.routeVersion;
   const { page, params } = currentRoute();
   nav.innerHTML = navigation(page, state.data?.session);
@@ -98,6 +104,14 @@ async function renderRoute() {
       main.innerHTML = content;
       const workspace = main.querySelector('#photo-workspace');
       if (workspace) mountPhotoReview(workspace, data.session, showDialog);
+      const mechanism=main.querySelector('#mechanism-workspace');
+      if (mechanism) {
+        const source=params.get('source');
+        const key=source==='case'?caseBookKey:source==='sample'?openSample():'photo';
+        unmountAssistant=mountMechanism(mechanism,showDialog,openReviewSource,key);
+      }
+      const epochs=main.querySelector('#epoch-workspace');
+      if (epochs) unmountAssistant=mountEpochs(epochs,showDialog,notify);
     }
   } catch (error) {
     if (version === state.routeVersion) main.innerHTML = empty('工作台暂时无法读取', error.message,
@@ -159,15 +173,22 @@ function showCase(id, asPublic) {
     const [entry, papers] = await Promise.all([
       api('/api/cases/' + encodeURIComponent(id) + (asPublic ? '?view=public' : '')), getPublications()
     ]);
+    openedCase={entry,papers,asPublic};
     return { heading: entry.title, content: caseDetail(entry, papers, asPublic, state.data?.session) };
   });
 }
 
-function showPublication(id) {
-  return loadDialog('文献证据', async () => {
+async function showPublication(id, locate=false) {
+  const version=state.dialogVersion+1;
+  await loadDialog('文献证据', async () => {
     const entry = await api('/api/publications/' + encodeURIComponent(id));
     return { heading: entry.shortTitle || entry.title, content: paperDetail(entry) };
   });
+  if (locate && dialog.open && state.dialogVersion===version) {
+    const locator=dialog.querySelector('[data-paper-position]');
+    locator?.focus({preventScroll:true});
+    locator?.scrollIntoView({block:'center'});
+  }
 }
 
 function updateComparison() {
@@ -212,7 +233,7 @@ async function onAction(button) {
       showDialog('检索文献', quickSearch());
       break;
     case 'publication':
-      await showPublication(id);
+      await showPublication(id,button.hasAttribute('data-locator'));
       break;
     case 'prefill-question': {
       const input = main.querySelector('form[data-form="research-answer"] textarea[name="question"]');
@@ -228,6 +249,12 @@ async function onAction(button) {
       break;
     case 'case':
       await showCase(id, context === 'public');
+      break;
+    case 'case-mechanism':
+      if (openedCase?.entry.id!==id) return notify('请重新打开案例记录。',true);
+      caseBookKey=openCaseBook(openedCase.entry,openedCase.papers,openedCase.asPublic);
+      dialog.close();
+      go('assistant',{mode:'mechanism',source:'case'});
       break;
     case 'candidate':
       state.candidateProvenance = null;
